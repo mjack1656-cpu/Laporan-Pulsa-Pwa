@@ -1,0 +1,12 @@
+{
+  "background_color": "#ffffff",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "Laporan Penjualan Pulsa &amp; Keuangan",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "Laporan Pulsa",
+  "start_url": "/",
+  "theme_color": "#ffffff",
+  "prefer_related_applications": true
+}
