@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laporan Penjualan Pulsa &amp; Layanan Keuangan</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #1d4ed8;
+      --primary-dark: #1e3a8a;
+      --success: #047857;
+      --danger: #b91c1c;
+      --laci-bg: #fef3c7;
+      --laci-border: #d97706;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+    }
+    .container { max-width: 1200px; margin: 0 auto; }
+    header {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      color: #fff;
+      padding: 18px 20px;
+      border-radius: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; }
+    header p { margin: 4px 0 0; font-size: 0.875rem; opacity: 0.9; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 13px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: #fff;
+      color: var(--primary-dark);
+    }
+    button.primary { background: #10b981; color: #fff; }
+    button.warn { background: #f59e0b; color: #111827; }
+    button.danger { background: #ef4444; color: #fff; }
+    button.secondary { background: #e5e7eb; color: #111827; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+    .tab-btn { background: #e5e7eb; color: #1f2937; }
+    .tab-btn.active { background: var(--primary); color: #fff; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-bottom: 16px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 1rem; }
+    .laci-highlight {
+      background: var(--laci-bg);
+      border: 2px solid var(--laci-border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 10px;
+    }
+    .laci-total { font-size: 1.5rem; font-weight: 800; color: #92400e; }
+    .kpi-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed var(--border); font-size: 0.9rem; }
+    .kpi-row:last-child { border-bottom: none; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; }
+    .badge.ok { background: #d1fae5; color: var(--success); }
+    .badge.diff { background: #fee2e2; color: var(--danger); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #f9fafb; font-weight: 700; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+    label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+    input, select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+    .table-wrap { overflow-x: auto; }
+    .muted { color: var(--muted); font-size: 0.82rem; }
+    .hidden { display: none; }
+  </style>
+  <meta name="theme-color" content="#1e3a8a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Laporan Pulsa" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Laporan Penjualan Pulsa &amp; Layanan Keuangan</h1>
+        <p>Multi-Aplikasi (Pojok Bayar, AeMitra, Brimo, Seabank) &bull; Kas Laci &bull; Rekonsiliasi Otomatis</p>
+      </div>
+      <div class="actions">
+        <button class="warn" onclick="openMutasiModal()">+ Mutasi Saldo + Admin</button>
+        <button onclick="exportCSV()">Export CSV</button>
+        <button onclick="exportJSON()">Backup JSON</button>
+        <button class="danger" onclick="resetDemo()">Reset Awal</button>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn active" id="tab-trx-btn" onclick="switchTab('trx')">Transaksi &amp; Saldo</button>
+      <button class="tab-btn" id="tab-rekap-btn" onclick="switchTab('rekap')">Ringkasan &amp; Grafik</button>
+    </div>
+
+    <div id="tab-trx">
+      <div class="grid">
+        <div class="card">
+          <h2>Kontrol Saldo 4 Aplikasi</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Aplikasi</th>
+                  <th class="num">Saldo Awal</th>
+                  <th class="num">Top Up</th>
+                  <th class="num">Sisa Akhir</th>
+                </tr>
+              </thead>
+              <tbody id="saldo-tbody"></tbody>
+            </table>
+          </div>
+          <div class="kpi-row" style="margin-top:10px;font-weight:700;">
+            <span>Total Sisa Saldo 4 Aplikasi</span>
+            <span id="total-sisa-apps">Rp0</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Kas Laci Tunai &amp; Ringkasan</h2>
+          <div class="form-grid" style="margin-bottom:8px;">
+            <div>
+              <label>Saldo Awal Laci Tunai</label>
+              <input type="number" id="laci-awal-input" onchange="updateLaciAwal(this.value)" />
+            </div>
+            <div>
+              <label>Status Balance Check</label>
+              <div style="padding-top:6px;"><span id="balance-badge" class="badge ok">KLOP</span></div>
+            </div>
+          </div>
+          <div class="laci-highlight">
+            <div class="muted">Sisa Uang Tunai di Laci Saat Ini</div>
+            <div class="laci-total" id="laci-akhir">Rp0</div>
+          </div>
+          <div style="margin-top:10px;">
+            <div class="kpi-row"><span>Total Aset Usaha (4 App + Laci)</span><strong id="total-aset">Rp0</strong></div>
+            <div class="kpi-row"><span>Total Modal Terpakai</span><strong id="total-modal">Rp0</strong></div>
+            <div class="kpi-row"><span>Total Omzet Penjualan</span><strong id="total-omzet">Rp0</strong></div>
+            <div class="kpi-row"><span>Total Laba Bersih</span><strong id="total-laba" style="color:var(--success)">Rp0</strong></div>
+            <div class="kpi-row"><span>Total Pengeluaran / Admin</span><strong id="total-pengeluaran">Rp0</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <h2>Input Transaksi Baru</h2>
+        <form id="trx-form" onsubmit="addTrx(event)">
+          <div class="form-grid">
+            <div>
+              <label>Tanggal</label>
+              <input type="date" id="f-tgl" required />
+            </div>
+            <div>
+              <label>Aplikasi (Asal / Masuk)</label>
+              <select id="f-app">
+                <option value="Pojok Bayar">Pojok Bayar</option>
+                <option value="AeMitra">AeMitra</option>
+                <option value="Brimo">Brimo</option>
+                <option value="Seabank">Seabank</option>
+                <option value="">(Kosong / Laci)</option>
+              </select>
+            </div>
+            <div>
+              <label>Provider / Produk</label>
+              <select id="f-prod">
+                <option>Pulsa</option>
+                <option>Paket Data</option>
+                <option>Token Listrik</option>
+                <option>E-Wallet</option>
+                <option>Transfer Bank</option>
+                <option>Tarik tunai</option>
+                <option>Tarik Tunai (Admin Cash)</option>
+                <option>Mutasi Saldo</option>
+                <option>Setor Tunai</option>
+                <option>Bunga</option>
+                <option>Pengeluaran</option>
+                <option>Tarik Laba (Tabung)</option>
+              </select>
+            </div>
+            <div>
+              <label>Harga Modal</label>
+              <input type="number" id="f-modal" value="0" min="0" required />
+            </div>
+            <div>
+              <label>Harga Jual</label>
+              <input type="number" id="f-jual" value="0" min="0" required />
+            </div>
+            <div>
+              <label>Status</label>
+              <select id="f-status">
+                <option>Sukses</option>
+                <option>Pending</option>
+                <option>Gagal</option>
+              </select>
+            </div>
+            <div>
+              <label>Metode Bayar / Tujuan</label>
+              <select id="f-metode">
+                <option>Tunai</option>
+                <option>Transfer</option>
+                <option>QRIS</option>
+                <option>Pojok Bayar</option>
+                <option>AeMitra</option>
+                <option>Brimo</option>
+                <option>Seabank</option>
+              </select>
+            </div>
+            <div>
+              <label>Keterangan</label>
+              <input type="text" id="f-ket" placeholder="Opsional" />
+            </div>
+          </div>
+          <div style="margin-top:12px;">
+            <button type="submit" class="primary">Simpan Transaksi</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Daftar Transaksi (Ringkas)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Tanggal</th>
+                <th>Aplikasi</th>
+                <th>Produk</th>
+                <th class="num">Modal</th>
+                <th class="num">Jual</th>
+                <th class="num">Laba</th>
+                <th>Status</th>
+                <th>Metode/Tujuan</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="trx-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-rekap" class="hidden">
+      <div class="grid">
+        <div class="card">
+          <h2>Grafik Sisa Saldo per Aplikasi</h2>
+          <canvas id="chart-saldo"></canvas>
+        </div>
+        <div class="card">
+          <h2>Grafik Modal vs Omzet</h2>
+          <canvas id="chart-omzet"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "laporan_pulsa_v14_state_v1";
+    const INITIAL_STATE = {"apps": [{"name": "Pojok Bayar", "awal": 342615.0, "topup": 0.0}, {"name": "AeMitra", "awal": 605930.0, "topup": 0.0}, {"name": "Brimo", "awal": 4568853.0, "topup": 0.0}, {"name": "Seabank", "awal": 2210266.0, "topup": 0.0}], "laciAwal": 0.0, "trx": [{"tgl": "2026-12-15 00:00:00", "app": "Seabank", "prod": "Bunga", "jam": "", "modal": 0.0, "jual": 151.0, "status": "Sukses", "metode": "Transfer", "ket": "Bunga harian tabungan Seabank"}, {"tgl": "2026-12-15 00:00:00", "app": "Pojok Bayar", "prod": "Pulsa", "jam": "", "modal": 25550.0, "jual": 27000.0, "status": "Sukses", "metode": "Tunai", "ket": "Pulsa Smartfren 25rb"}, {"tgl": "2026-12-15 00:00:00", "app": "Pojok Bayar", "prod": "Pulsa", "jam": "", "modal": 15200.0, "jual": 17000.0, "status": "Sukses", "metode": "Tunai", "ket": "Pulsa Telkomsel 17rb"}, {"tgl": "2026-12-15 00:00:00", "app": "Pojok Bayar", "prod": "Pulsa", "jam": "", "modal": 6150.0, "jual": 8000.0, "status": "Sukses", "metode": "Tunai", "ket": "Pulsa XL/Axis 5rb"}, {"tgl": "2026-12-15 00:00:00", "app": "Seabank", "prod": "Mutasi Saldo", "jam": "", "modal": 501283.0, "jual": 501283.0, "status": "Sukses", "metode": "Pojok Bayar", "ket": "Isi Saldo Pojok Bayar dari Seabank"}, {"tgl": "2026-12-15 00:00:00", "app": "Seabank", "prod": "Transfer Bank", "jam": "", "modal": 400000.0, "jual": 405000.0, "status": "Sukses", "metode": "Tunai", "ket": "Transfer Bank Mandiri 400rb"}, {"tgl": "2026-12-15 00:00:00", "app": "Pojok Bayar", "prod": "Token listrik", "jam": "", "modal": 22150.0, "jual": 24000.0, "status": "Sukses", "metode": "Tunai", "ket": "Token Listrik 20rb"}, {"tgl": "2026-12-15 00:00:00", "app": "Brimo", "prod": "Ewalet", "jam": "", "modal": 150250.0, "jual": 155000.0, "status": "Sukses", "metode": "Tunai", "ket": "Dana 150rb"}, {"tgl": "2026-12-15 00:00:00", "app": "Brimo", "prod": "Ewalet", "jam": "", "modal": 100250.0, "jual": 103000.0, "status": "Sukses", "metode": "Tunai", "ket": "Dana 100rb"}, {"tgl": "2026-12-15 00:00:00", "app": "Brimo", "prod": "Ewalet", "jam": "", "modal": 400250.0, "jual": 410000.0, "status": "Sukses", "metode": "Tunai", "ket": "Dana 400rb"}, {"tgl": "2026-12-15 00:00:00", "app": "AeMitra", "prod": "Pulsa", "jam": "", "modal": 11000.0, "jual": 13000.0, "status": "Sukses", "metode": "Tunai", "ket": "Pulsa XL/Axis 10rb"}, {"tgl": "2026-12-15 00:00:00", "app": "Brimo", "prod": "Transfer Bank", "jam": "", "modal": 620000.0, "jual": 625000.0, "status": "Sukses", "metode": "Tunai", "ket": "Transfer Bank BRI 620rb"}, {"tgl": "2026-12-16 00:00:00", "app": "Seabank", "prod": "Bunga", "jam": "", "modal": 0.0, "jual": 90.0, "status": "Sukses", "metode": "Transfer", "ket": "Bunga harian tabungan Seabank"}, {"tgl": "2026-12-16 00:00:00", "app": "Brimo", "prod": "Ewalet", "jam": "", "modal": 300250.0, "jual": 305000.0, "status": "Sukses", "metode": "Tunai", "ket": "Dana 300rb"}, {"tgl": "2026-12-16 00:00:00", "app": "Seabank", "prod": "Tarik tunai", "jam": "", "modal": 300000.0, "jual": 305000.0, "status": "Sukses", "metode": "Transfer", "ket": "Pelanggan Transfer 305rb, Narik Cash 300rb(5rb admin)"}, {"tgl": "2026-12-16 00:00:00", "app": "Pojok Bayar", "prod": "Pulsa", "jam": "", "modal": 24950.0, "jual": 27000.0, "status": "Sukses", "metode": "Tunai", "ket": "Pulsa Telkomsel 27rb"}, {"tgl": "2026-12-16 00:00:00", "app": "Pojok Bayar", "prod": "Token listrik", "jam": "", "modal": 52150.0, "jual": 54000.0, "status": "Sukses", "metode": "Tunai", "ket": "Token Listrik 50rb"}, {"tgl": "2026-12-16 00:00:00", "app": "Seabank", "prod": "Tarik tunai", "jam": "", "modal": 137000.0, "jual": 140000.0, "status": "Sukses", "metode": "Transfer", "ket": "Pelanggan Transfer 140rb, Narik Cash 137rb(3rb admin)"}, {"tgl": "2026-12-16 00:00:00", "app": "Brimo", "prod": "Transfer Bank", "jam": "", "modal": 150000.0, "jual": 155000.0, "status": "Sukses", "metode": "Tunai", "ket": "Transfer Bank BRI 150rb"}, {"tgl": "2026-12-16 00:00:00", "app": "Brimo", "prod": "Ewalet", "jam": "", "modal": 500250.0, "jual": 510000.0, "status": "Sukses", "metode": "Tunai", "ket": "Dana 500rb"}, {"tgl": "2026-12-16 00:00:00", "app": "Brimo", "prod": "Ewalet", "jam": "", "modal": 50250.0, "jual": 53000.0, "status": "Sukses", "metode": "Tunai", "ket": "Dana 50rb"}, {"tgl": "2026-12-16 00:00:00", "app": "Pojok Bayar", "prod": "Token listrik", "jam": "", "modal": 52150.0, "jual": 54000.0, "status": "Sukses", "metode": "Tunai", "ket": "Token Listrik 50rb"}, {"tgl": "2026-12-16 00:00:00", "app": "Brimo", "prod": "Pengeluaran", "jam": "", "modal": 11500.0, "jual": 0.0, "status": "Sukses", "metode": "Transfer", "ket": "Admin Bulanan Bri 11.500"}, {"tgl": "2026-12-17 00:00:00", "app": "Pojok Bayar", "prod": "Pulsa", "jam": "08:24:00", "modal": 50500.0, "jual": 52000.0, "status": "Sukses", "metode": "Tunai", "ket": "Pulsa Indosat 50rb"}, {"tgl": "2026-12-17 00:00:00", "app": "Pojok Bayar", "prod": "Token listrik", "jam": "09:05:00", "modal": 22150.0, "jual": 24000.0, "status": "Sukses", "metode": "Tunai", "ket": "Token Listrik 20rb"}, {"tgl": "2026-12-17 00:00:00", "app": "Seabank", "prod": "Bunga", "jam": "01:23:00", "modal": 0.0, "jual": 120.0, "status": "Sukses", "metode": "Transfer", "ket": "Bunga harian tabungan Seabank"}, {"tgl": "2026-12-17 00:00:00", "app": "Brimo", "prod": "Ewalet", "jam": "11:57:00", "modal": 101000.0, "jual": 103000.0, "status": "Sukses", "metode": "Tunai", "ket": "Gopay 100rb"}, {"tgl": "2026-12-17 00:00:00", "app": "Brimo", "prod": "Ewalet", "jam": "12:10:00", "modal": 1000250.0, "jual": 1010000.0, "status": "Sukses", "metode": "Tunai", "ket": "Dana 1jt"}, {"tgl": "2026-12-17 00:00:00", "app": "Pojok Bayar", "prod": "Pulsa", "jam": "15:06:00", "modal": 11150.0, "jual": 13000.0, "status": "Sukses", "metode": "Tunai", "ket": "Pulsa XL/Axis 10rb"}, {"tgl": "2026-12-17 00:00:00", "app": "Pojok Bayar", "prod": "Pulsa", "jam": "15:07:00", "modal": 31300.0, "jual": 33000.0, "status": "Sukses", "metode": "Tunai", "ket": "Pulsa Indosat 30rb"}, {"tgl": "2026-12-17 00:00:00", "app": "Brimo", "prod": "Ewalet", "jam": "18:43:00", "modal": 400250.0, "jual": 405000.0, "status": "Sukses", "metode": "Tunai", "ket": "Dana 400rb"}, {"tgl": "2026-12-17 00:00:00", "app": "Seabank", "prod": "Transfer Bank", "jam": "13:30:00", "modal": 200000.0, "jual": 205000.0, "status": "Sukses", "metode": "Tunai", "ket": "Transfer Bank BNI 200rb"}, {"tgl": "2026-12-17 00:00:00", "app": "AeMitra", "prod": "Pulsa", "jam": "19:34:00", "modal": 49100.0, "jual": 52000.0, "status": "Sukses", "metode": "Tunai", "ket": "Pulsa Indosat 50rb"}, {"tgl": "2026-12-17 00:00:00", "app": "Brimo", "prod": "Ewalet", "jam": "19:30:00", "modal": 51000.0, "jual": 53000.0, "status": "Sukses", "metode": "Tunai", "ket": "Gopay 50rb"}, {"tgl": "2026-12-18 00:00:00", "app": "Seabank", "prod": "Bunga", "jam": "01:14:00", "modal": 0.0, "jual": 107.0, "status": "Sukses", "metode": "Transfer", "ket": "Bunga harian tabungan Seabank"}, {"tgl": "2026-12-18 00:00:00", "app": "Pojok Bayar", "prod": "Token listrik", "jam": "11:35:00", "modal": 52150.0, "jual": 54000.0, "status": "Sukses", "metode": "Tunai", "ket": "Token Listrik 50rb"}, {"tgl": "2026-12-18 00:00:00", "app": "Seabank", "prod": "Transfer Bank", "jam": "13:01:00", "modal": 180000.0, "jual": 185000.0, "status": "Sukses", "metode": "Tunai", "ket": "Transfer Bank BCA 180rb"}, {"tgl": "2026-12-18 00:00:00", "app": "Seabank", "prod": "Tarik tunai", "jam": "13:38:00", "modal": 221000.0, "jual": 226000.0, "status": "Sukses", "metode": "Transfer", "ket": "Pelanggan Transfer 226rb, Narik Cash 221rb(5rb admin)"}, {"tgl": "2026-12-18 00:00:00", "app": "Brimo", "prod": "Tarik tunai", "jam": "10:40:00", "modal": 220000.0, "jual": 220000.0, "status": "Sukses", "metode": "Transfer", "ket": "Bek Sub njalok 220rb"}, {"tgl": "2026-12-18 00:00:00", "app": "Pojok Bayar", "prod": "Tagihan Listrik", "jam": "19:08:00", "modal": 180564.0, "jual": 184000.0, "status": "Sukses", "metode": "Tunai", "ket": "Tagihan Listrik 184rb"}, {"tgl": "2026-12-18 00:00:00", "app": "Pojok Bayar", "prod": "Token listrik", "jam": "07:23:00", "modal": 22150.0, "jual": 24000.0, "status": "Sukses", "metode": "Tunai", "ket": "Token Listrik 20rb"}, {"tgl": "2026-12-18 00:00:00", "app": "AeMitra", "prod": "Paket data", "jam": "18:01:00", "modal": 34625.0, "jual": 37000.0, "status": "Sukses", "metode": "Tunai", "ket": "Paket Data XL/Axis 35rb"}, {"tgl": "2026-12-18 00:00:00", "app": "Brimo", "prod": "Ewalet", "jam": "15:29:00", "modal": 50250.0, "jual": 53000.0, "status": "Sukses", "metode": "Tunai", "ket": "Dana 50rb"}, {"tgl": "2026-12-18 00:00:00", "app": "Brimo", "prod": "Ewalet", "jam": "18:30:00", "modal": 400250.0, "jual": 405000.0, "status": "Sukses", "metode": "Tunai", "ket": "Dana 400rb"}, {"tgl": "2026-12-18 00:00:00", "app": "Brimo", "prod": "Ewalet", "jam": "18:54:00", "modal": 100250.0, "jual": 103000.0, "status": "Sukses", "metode": "Tunai", "ket": "Dana 100rb"}, {"tgl": "2026-12-18 00:00:00", "app": "Brimo", "prod": "Ewalet", "jam": "23:31:00", "modal": 50250.0, "jual": 53000.0, "status": "Sukses", "metode": "Tunai", "ket": "Dana 50rb"}, {"tgl": "2026-12-18 00:00:00", "app": "Seabank", "prod": "Transfer Bank", "jam": "17:59:00", "modal": 300000.0, "jual": 305000.0, "status": "Sukses", "metode": "Tunai", "ket": "Transfer Bank BNI 300rb"}, {"tgl": "2026-12-18 00:00:00", "app": "Seabank", "prod": "Transfer Bank", "jam": "18:05:00", "modal": 200000.0, "jual": 205000.0, "status": "Sukses", "metode": "Tunai", "ket": "Transfer Bank Mandiri 200rb"}, {"tgl": "2026-12-19 00:00:00", "app": "Seabank", "prod": "Bunga", "jam": "01:38:00", "modal": 0.0, "jual": 75.0, "status": "Sukses", "metode": "Transfer", "ket": "Bunga harian tabungan Seabank"}, {"tgl": "2026-12-19 00:00:00", "app": "Pojok Bayar", "prod": "Pulsa", "jam": "12:22:00", "modal": 6150.0, "jual": 8000.0, "status": "Sukses", "metode": "Tunai", "ket": "Pulsa XL/Axis 5rb"}, {"tgl": "2026-12-19 00:00:00", "app": "Pojok Bayar", "prod": "Pulsa", "jam": "12:26:00", "modal": 10500.0, "jual": 12000.0, "status": "Sukses", "metode": "Tunai", "ket": "Pulsa Smartfren 10rb"}, {"tgl": "2026-12-19 00:00:00", "app": "AeMitra", "prod": "Paket data", "jam": "12:39:00", "modal": 26200.0, "jual": 32000.0, "status": "Sukses", "metode": "Tunai", "ket": "Paket Data XL/Axis 30rb"}, {"tgl": "2026-12-19 00:00:00", "app": "Brimo", "prod": "Ewalet", "jam": "15:42:00", "modal": 100250.0, "jual": 103000.0, "status": "Sukses", "metode": "Tunai", "ket": "Dana 100rb"}, {"tgl": "2026-12-19 00:00:00", "app": "Brimo", "prod": "Tarik tunai", "jam": "19:03:00", "modal": 382000.0, "jual": 387000.0, "status": "Sukses", "metode": "QRIS", "ket": "Pelanggan Transfer 387rb, Narik Cash 382rb(5rb admin)"}, {"tgl": "2026-12-19 00:00:00", "app": "Brimo", "prod": "Setor Tunai", "jam": "19:38:00", "modal": 0.0, "jual": 4400000.0, "status": "Sukses", "metode": "Tunai", "ket": "Setor Tunai Bri 4jt 400rb"}, {"tgl": "2026-12-19 00:00:00", "app": "AeMitra", "prod": "Token listrik", "jam": "18:45:00", "modal": 21925.0, "jual": 24000.0, "status": "Sukses", "metode": "Tunai", "ket": "Token Listrik 20rb"}, {"tgl": "2026-12-19 00:00:00", "app": "AeMitra", "prod": "Token listrik", "jam": "18:57:00", "modal": 101925.0, "jual": 104000.0, "status": "Sukses", "metode": "Tunai", "ket": "Token Listrik 100rb"}, {"tgl": "2026-12-19 00:00:00", "app": "Brimo", "prod": "Ewalet", "jam": "20:49:00", "modal": 350250.0, "jual": 355000.0, "status": "Sukses", "metode": "Tunai", "ket": "Dana 350rb"}, {"tgl": "2026-12-19 00:00:00", "app": "Brimo", "prod": "Mutasi Saldo", "jam": "20:59:00", "modal": 2502500.0, "jual": 2500000.0, "status": "Sukses", "metode": "Seabank", "ket": "Isi Saldo Seabank dari Brimo"}, {"tgl": "2026-12-19 00:00:00", "app": "Brimo", "prod": "Tarik tunai", "jam": "21:06:00", "modal": 73000.0, "jual": 73000.0, "status": "Sukses", "metode": "QRIS", "ket": "Belanja 73rb"}, {"tgl": "2026-12-19 00:00:00", "app": "Seabank", "prod": "Transfer Bank", "jam": "20:35:00", "modal": 330000.0, "jual": 335000.0, "status": "Sukses", "metode": "Tunai", "ket": "Transfer Bank Bpd Bali 330rb"}, {"tgl": "2026-12-19 00:00:00", "app": "Seabank", "prod": "Transfer Bank", "jam": "20:55:00", "modal": 75000.0, "jual": 80000.0, "status": "Sukses", "metode": "Tunai", "ket": "Transfer Bank Mandiri 75rb"}, {"tgl": "2026-12-19 00:00:00", "app": "AeMitra", "prod": "Pulsa", "jam": "21:57:00", "modal": 49675.0, "jual": 52000.0, "status": "Sukses", "metode": "Tunai", "ket": "Pulsa Telkomsel 50rb"}, {"tgl": "2026-12-20 00:00:00", "app": "Seabank", "prod": "Bunga", "jam": "01:30:00", "modal": 0.0, "jual": 219.0, "status": "Sukses", "metode": "Transfer", "ket": "Bunga harian tabungan Seabank"}, {"tgl": "2026-12-20 00:00:00", "app": "Seabank", "prod": "Mutasi Saldo", "jam": "11:39:00", "modal": 501690.0, "jual": 501690.0, "status": "Sukses", "metode": "Pojok Bayar", "ket": "Isi Saldo Pojok Bayar dari Seabank"}, {"tgl": "2026-12-20 00:00:00", "app": "Brimo", "prod": "Mutasi Saldo", "jam": "11:34:00", "modal": 800998.0, "jual": 800998.0, "status": "Sukses", "metode": "AeMitra", "ket": "Isi Saldo AeMitra dari Brimo"}, {"tgl": "2026-12-20 00:00:00", "app": "AeMitra", "prod": "Tagihan Listrik", "jam": "12:01:00", "modal": 56114.0, "jual": 61000.0, "status": "Sukses", "metode": "Tunai", "ket": "Tagihan Listrik "}, {"tgl": "2026-12-20 00:00:00", "app": "AeMitra", "prod": "Tagihan Listrik", "jam": "12:57:00", "modal": 87345.0, "jual": 93000.0, "status": "Sukses", "metode": "Tunai", "ket": "Tagihan Listrik "}, {"tgl": "2026-12-20 00:00:00", "app": "AeMitra", "prod": "Bpjs", "jam": "13:01:00", "modal": 36150.0, "jual": 39000.0, "status": "Sukses", "metode": "Tunai", "ket": "Bpjs"}, {"tgl": "2026-12-20 00:00:00", "app": "AeMitra", "prod": "Paket data", "jam": "14:52:00", "modal": 51374.0, "jual": 55000.0, "status": "Sukses", "metode": "Tunai", "ket": "Paket Data Telkomsel 50rb"}, {"tgl": "2026-12-20 00:00:00", "app": "Brimo", "prod": "Ewalet", "jam": "15:22:00", "modal": 100250.0, "jual": 103000.0, "status": "Sukses", "metode": "Tunai", "ket": "Dana 100rb"}, {"tgl": "2026-12-20 00:00:00", "app": "Brimo", "prod": "Ewalet", "jam": "15:22:00", "modal": 37250.0, "jual": 40000.0, "status": "Sukses", "metode": "Tunai", "ket": "Dana 37rb"}, {"tgl": "2026-12-20 00:00:00", "app": "AeMitra", "prod": "Token listrik", "jam": "16:20:00", "modal": 51925.0, "jual": 54000.0, "status": "Sukses", "metode": "Tunai", "ket": "Token Listrik 50rb"}, {"tgl": "2026-12-20 00:00:00", "app": "AeMitra", "prod": "Pulsa", "jam": "20:02:00", "modal": 10350.0, "jual": 12000.0, "status": "Sukses", "metode": "Tunai", "ket": "Pulsa Telkomsel 10rb"}, {"tgl": "2026-12-20 00:00:00", "app": "Brimo", "prod": "Ewalet", "jam": "18:10:00", "modal": 450250.0, "jual": 455000.0, "status": "Sukses", "metode": "Tunai", "ket": "Dana 450rb"}, {"tgl": "2026-12-20 00:00:00", "app": "Brimo", "prod": "Tarik tunai", "jam": "19:47:00", "modal": 363000.0, "jual": 363000.0, "status": "Sukses", "metode": "QRIS", "ket": "Tarik Tunai Qris"}, {"tgl": "2026-12-20 00:00:00", "app": "Seabank", "prod": "Ewalet", "jam": "19:42:00", "modal": 100400.0, "jual": 103000.0, "status": "Sukses", "metode": "Tunai", "ket": "Dana 100rb"}, {"tgl": "2026-12-20 00:00:00", "app": "Pojok Bayar", "prod": "Token listrik", "jam": "16:30:00", "modal": 102150.0, "jual": 104000.0, "status": "Sukses", "metode": "Tunai", "ket": "Token Listrik 100rb"}, {"tgl": "2026-12-20 00:00:00", "app": "Pojok Bayar", "prod": "Pulsa", "jam": "18:03:00", "modal": 31300.0, "jual": 33000.0, "status": "Sukses", "metode": "Tunai", "ket": "Pulsa Indosat 30rb"}, {"tgl": "2026-12-20 00:00:00", "app": "Pojok Bayar", "prod": "Bpjs", "jam": "18:57:00", "modal": 34024.0, "jual": 35000.0, "status": "Sukses", "metode": "Tunai", "ket": "Bpjs"}, {"tgl": "2026-12-20 00:00:00", "app": "Pojok Bayar", "prod": "Token listrik", "jam": "21:44:00", "modal": 102150.0, "jual": 104000.0, "status": "Sukses", "metode": "Tunai", "ket": "Token Listrik 100rb"}, {"tgl": "2026-12-20 00:00:00", "app": "Brimo", "prod": "Ewalet", "jam": "21:49:00", "modal": 60250.0, "jual": 63000.0, "status": "Sukses", "metode": "Tunai", "ket": "Dana 60rb"}, {"tgl": "2026-12-21 00:00:00", "app": "Seabank", "prod": "Bunga", "jam": "01:33:00", "modal": 0.0, "jual": 178.0, "status": "Sukses", "metode": "Transfer", "ket": "Bunga harian tabungan Seabank"}, {"tgl": "2026-12-21 00:00:00", "app": "Brimo", "prod": "Tarik tunai", "jam": "12:51:00", "modal": 990000.0, "jual": 1000000.0, "status": "Sukses", "metode": "QRIS", "ket": "Pelanggan Transfer 1jt, Narik Cash 990rb(10rb admin)"}]};
+
+    let state = loadState();
+    let chartSaldo = null, chartOmzet = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(INITIAL_STATE));
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function fmtRp(n) {
+      return "Rp" + Math.round(n || 0).toLocaleString("id-ID");
+    }
+
+    function compute() {
+      const excl = new Set(["Pengeluaran", "Bunga", "Mutasi Saldo", "Setor Tunai", "Tarik Laba (Tabung)"]);
+      const appMap = {};
+      state.apps.forEach(a => {
+        appMap[a.name] = {
+          name: a.name, awal: a.awal, topup: a.topup,
+          terpakai: 0, bunga: 0, mutIn: 0, mutOut: 0, setor: 0, tarikIn: 0, labaTarik: 0, pengeluaran: 0, sisa: 0
+        };
+      });
+
+      let totalModal = 0, totalOmzet = 0, totalLaba = 0, totalPeng = 0, totalMutSelisih = 0;
+      let kasDelta = 0;
+
+      const enriched = state.trx.map((t, idx) => {
+        let laba = 0;
+        if (t.status === "Sukses") {
+          if (!["Mutasi Saldo", "Setor Tunai", "Tarik Laba (Tabung)"].includes(t.prod)) {
+            laba = t.jual - t.modal;
+            totalLaba += laba;
+          }
+          if (!excl.has(t.prod)) {
+            totalModal += t.modal;
+            totalOmzet += t.jual;
+          }
+          if (t.prod === "Pengeluaran") totalPeng += t.modal;
+          if (t.prod === "Mutasi Saldo") totalMutSelisih += (t.modal - t.jual);
+
+          const a = appMap[t.app];
+          if (a) {
+            if (!excl.has(t.prod) && !["Tarik tunai", "Tarik Tunai (Admin Cash)"].includes(t.prod)) a.terpakai += t.modal;
+            if (t.prod === "Pengeluaran") a.pengeluaran += t.modal;
+            if (t.prod === "Bunga") a.bunga += t.jual;
+            if (t.prod === "Mutasi Saldo") a.mutOut += t.modal;
+            if (t.prod === "Setor Tunai") a.setor += t.jual;
+            if (t.prod === "Tarik tunai") a.tarikIn += t.jual;
+            if (t.prod === "Tarik Tunai (Admin Cash)") a.tarikIn += t.modal;
+            if (t.prod === "Tarik Laba (Tabung)") a.labaTarik += t.modal;
+          }
+          if (t.prod === "Mutasi Saldo" && appMap[t.metode]) {
+            appMap[t.metode].mutIn += t.jual;
+          }
+
+          if (t.metode === "Tunai" && !excl.has(t.prod) && t.prod !== "Tarik Tunai (Admin Cash)") kasDelta += t.jual;
+          if (t.prod === "Tarik tunai") kasDelta -= t.modal;
+          if (t.prod === "Tarik Tunai (Admin Cash)") kasDelta += (t.jual - 2 * t.modal);
+          if (t.prod === "Setor Tunai" && t.metode === "Tunai") kasDelta -= t.jual;
+          if (t.prod === "Pengeluaran" && t.metode === "Tunai") kasDelta -= t.modal;
+          if (t.prod === "Tarik Laba (Tabung)" && !t.app) kasDelta -= t.jual;
+        }
+        return { ...t, idx, laba };
+      });
+
+      let totalAwal = 0, totalSisaApps = 0;
+      Object.values(appMap).forEach(a => {
+        a.sisa = a.awal + a.topup - a.terpakai + a.bunga + a.mutIn - a.mutOut + a.setor + a.tarikIn - a.labaTarik - a.pengeluaran;
+        totalAwal += a.awal + a.topup;
+        totalSisaApps += a.sisa;
+      });
+
+      const laciAkhir = state.laciAwal + kasDelta;
+      const totalAset = totalSisaApps + laciAkhir;
+      const balanceDiff = (totalAset - (totalAwal + state.laciAwal)) - totalLaba + totalMutSelisih;
+
+      return { appMap, enriched, totalSisaApps, laciAkhir, totalAset, totalModal, totalOmzet, totalLaba, totalPeng, balanceDiff };
+    }
+
+    function render() {
+      const c = compute();
+      document.getElementById("laci-awal-input").value = state.laciAwal;
+
+      const saldoTbody = document.getElementById("saldo-tbody");
+      saldoTbody.innerHTML = "";
+      state.apps.forEach((a, i) => {
+        const info = c.appMap[a.name];
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${a.name}</strong></td>
+          <td class="num"><input type="number" style="width:110px" value="${a.awal}" onchange="updateApp(${i},'awal',this.value)"></td>
+          <td class="num"><input type="number" style="width:95px" value="${a.topup}" onchange="updateApp(${i},'topup',this.value)"></td>
+          <td class="num"><strong>${fmtRp(info.sisa)}</strong></td>
+        `;
+        saldoTbody.appendChild(tr);
+      });
+
+      document.getElementById("total-sisa-apps").textContent = fmtRp(c.totalSisaApps);
+      document.getElementById("laci-akhir").textContent = fmtRp(c.laciAkhir);
+      document.getElementById("total-aset").textContent = fmtRp(c.totalAset);
+      document.getElementById("total-modal").textContent = fmtRp(c.totalModal);
+      document.getElementById("total-omzet").textContent = fmtRp(c.totalOmzet);
+      document.getElementById("total-laba").textContent = fmtRp(c.totalLaba);
+      document.getElementById("total-pengeluaran").textContent = fmtRp(c.totalPeng);
+
+      const badge = document.getElementById("balance-badge");
+      if (Math.abs(c.balanceDiff) < 1) {
+        badge.className = "badge ok";
+        badge.textContent = "KLOP (Rp0)";
+      } else {
+        badge.className = "badge diff";
+        badge.textContent = "SELISIH " + fmtRp(c.balanceDiff);
+      }
+
+      const tbody = document.getElementById("trx-tbody");
+      tbody.innerHTML = "";
+      c.enriched.slice().reverse().forEach((t, revIdx) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${c.enriched.length - revIdx}</td>
+          <td>${t.tgl}</td>
+          <td>${t.app || "-"}</td>
+          <td>${t.prod}</td>
+          <td class="num">${fmtRp(t.modal)}</td>
+          <td class="num">${fmtRp(t.jual)}</td>
+          <td class="num">${fmtRp(t.laba)}</td>
+          <td>${t.status}</td>
+          <td>${t.metode || "-"}</td>
+          <td><button class="secondary" onclick="delTrx(${t.idx})">Hapus</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      renderCharts(c);
+    }
+
+    function renderCharts(c) {
+      const labels = state.apps.map(a => a.name);
+      const balances = state.apps.map(a => c.appMap[a.name].sisa);
+      if (chartSaldo) chartSaldo.destroy();
+      chartSaldo = new Chart(document.getElementById("chart-saldo"), {
+        type: "bar",
+        data: { labels, datasets: [{ label: "Sisa Saldo", data: balances, backgroundColor: "#1d4ed8" }] },
+        options: { responsive: true }
+      });
+
+      if (chartOmzet) chartOmzet.destroy();
+      chartOmzet = new Chart(document.getElementById("chart-omzet"), {
+        type: "bar",
+        data: {
+          labels: ["Modal Terpakai", "Omzet Penjualan", "Laba Bersih"],
+          datasets: [{ label: "Nominal (Rp)", data: [c.totalModal, c.totalOmzet, c.totalLaba], backgroundColor: ["#f59e0b", "#10b981", "#047857"] }]
+        },
+        options: { responsive: true }
+      });
+    }
+
+    function updateApp(i, field, val) {
+      state.apps[i][field] = Number(val) || 0;
+      saveState();
+      render();
+    }
+
+    function updateLaciAwal(val) {
+      state.laciAwal = Number(val) || 0;
+      saveState();
+      render();
+    }
+
+    function addTrx(e) {
+      e.preventDefault();
+      state.trx.push({
+        tgl: document.getElementById("f-tgl").value,
+        app: document.getElementById("f-app").value,
+        prod: document.getElementById("f-prod").value,
+        jam: "",
+        modal: Number(document.getElementById("f-modal").value) || 0,
+        jual: Number(document.getElementById("f-jual").value) || 0,
+        status: document.getElementById("f-status").value,
+        metode: document.getElementById("f-metode").value,
+        ket: document.getElementById("f-ket").value.trim()
+      });
+      saveState();
+      render();
+      e.target.reset();
+      document.getElementById("f-tgl").valueAsDate = new Date();
+    }
+
+    function delTrx(idx) {
+      state.trx.splice(idx, 1);
+      saveState();
+      render();
+    }
+
+    function openMutasiModal() {
+      const asal = prompt("Aplikasi asal (Pojok Bayar / AeMitra / Brimo / Seabank):", "Brimo");
+      if (!asal) return;
+      const tujuan = prompt("Aplikasi tujuan:", "Seabank");
+      if (!tujuan) return;
+      const nominal = Number(prompt("Nominal mutasi saldo (Rp):", "2500000") || 0);
+      const admin = Number(prompt("Biaya admin (Rp):", "2500") || 0);
+      const tgl = new Date().toISOString().slice(0, 10);
+      state.trx.push({ tgl, app: asal, prod: "Mutasi Saldo", jam: "", modal: nominal, jual: nominal, status: "Sukses", metode: tujuan, ket: `Mutasi ke ${tujuan}` });
+      if (admin > 0) {
+        state.trx.push({ tgl, app: asal, prod: "Pengeluaran", jam: "", modal: admin, jual: 0, status: "Sukses", metode: "Transfer", ket: `Admin mutasi ke ${tujuan}` });
+      }
+      saveState();
+      render();
+    }
+
+    function exportCSV() {
+      const hdr = ["Tanggal", "Aplikasi", "Produk", "Modal", "Jual", "Status", "Metode", "Keterangan"];
+      const lines = [hdr.join(",")].concat(
+        state.trx.map(t => [t.tgl, t.app, t.prod, t.modal, t.jual, t.status, t.metode, `"${(t.ket || "").replace(/"/g, '""')}"`].join(","))
+      );
+      const blob = new Blob([lines.join("
+")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "transaksi_pulsa_v14.csv";
+      a.click();
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "backup_laporan_pulsa_v14.json";
+      a.click();
+    }
+
+    function resetDemo() {
+      if (!confirm("Kembalikan data ke saldo awal & transaksi bawaan file Excel?")) return;
+      state = JSON.parse(JSON.stringify(INITIAL_STATE));
+      saveState();
+      render();
+    }
+
+    function switchTab(tab) {
+      document.getElementById("tab-trx").classList.toggle("hidden", tab !== "trx");
+      document.getElementById("tab-rekap").classList.toggle("hidden", tab !== "rekap");
+      document.getElementById("tab-trx-btn").classList.toggle("active", tab === "trx");
+      document.getElementById("tab-rekap-btn").classList.toggle("active", tab === "rekap");
+    }
+
+    document.getElementById("f-tgl").valueAsDate = new Date();
+    render();
+  </script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
